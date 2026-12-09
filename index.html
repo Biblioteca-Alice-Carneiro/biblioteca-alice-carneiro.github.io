@@ -1819,12 +1819,29 @@
 
         // Persiste alterações do acervo e empréstimos no localStorage
         function saveData() {
-            try {
-                books = sortBooksSequentially(books);
-                localStorage.setItem('alice_catalog_version', CATALOG_VERSION);
-                localStorage.setItem('alice_books', JSON.stringify(books));
-                localStorage.setItem('alice_loans', JSON.stringify(loansList));
-            } catch (e) {}
+  try {
+    books = sortBooksSequentially(books);
+    localStorage.setItem('alice_catalog_version', CATALOG_VERSION);
+    localStorage.setItem('alice_books', JSON.stringify(books));
+    localStorage.setItem('alice_loans', JSON.stringify(loansList));
+
+    if (typeof supabaseClient !== 'undefined') {
+      supabaseClient
+        .from('catalogo_estado')
+        .upsert({
+          id: 'principal',
+          dados: {
+            version: CATALOG_VERSION,
+            books: books,
+            loansList: loansList
+          },
+          atualizado_em: new Date().toISOString()
+        })
+        .then(({ error }) => {
+          if (error) console.error('Erro ao salvar na nuvem:', error);
+        });
+    }
+  } catch (e) {}
         }
 
         // Alterna entre abas Entrar e Cadastrar
